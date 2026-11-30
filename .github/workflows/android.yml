@@ -10,30 +10,51 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3.0
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -L --fail --retry 3 -o "$HOME/godot/godot.zip" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip"
+          unzip -o "$HOME/godot/godot.zip" -d "$HOME/godot"
+          GODOT_BIN="$(find "$HOME/godot" -maxdepth 1 -type f -name 'Godot_v4.3*' | head -n 1)"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          curl -L --fail --retry 3 -o "$HOME/godot/templates.tpz" "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          unzip -o "$HOME/godot/templates.tpz" -d "$HOME/godot/templates"
+          cp "$HOME/godot/templates/templates/"* "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Prepare signing key
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p ~/.android
-          echo "$KEYSTORE_BASE64" | base64 -d > ~/.android/igrai-adelia-release.jks
-          test -s ~/.android/igrai-adelia-release.jks
+          mkdir -p "$HOME/.android"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/igrai-adelia-release.jks"
+          test -s "$HOME/.android/igrai-adelia-release.jks"
 
       - name: Create Android export preset
         shell: bash
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          mkdir -p build
           cat > export_presets.cfg <<EOF
           [preset.0]
           name="Android"
@@ -61,16 +82,22 @@ jobs:
           keystore/debug=""
           keystore/debug_user=""
           keystore/debug_password=""
-          keystore/release="/root/.android/igrai-adelia-release.jks"
+          keystore/release="$HOME/.android/igrai-adelia-release.jks"
           keystore/release_user="$KEY_ALIAS"
           keystore/release_password="$KEY_PASSWORD"
           EOF
+          mkdir -p build
 
       - name: Import project
-        run: godot --headless --editor --path . --quit
+        run: "$GODOT_BIN" --headless --editor --path . --quit
 
       - name: Export signed APK
-        run: godot --headless --path . --export-release "Android" build/igrai-adelia.apk
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+        run: "$GODOT_BIN" --headless --path . --export-release "Android" build/igrai-adelia.apk
+
+      - name: Verify APK
+        run: test -s build/igrai-adelia.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
