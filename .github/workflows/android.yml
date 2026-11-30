@@ -33,6 +33,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          mkdir -p build
           cat > export_presets.cfg <<EOF
           [preset.0]
           name="Android"
@@ -44,23 +45,17 @@ jobs:
           include_filter=""
           exclude_filter=""
           export_path="build/igrai-adelia.apk"
-          encryption_include_filters=""
-          encryption_exclude_filters=""
-          encrypt_pck=false
-          encrypt_directory=false
 
           [preset.0.options]
           custom_template/debug=""
           custom_template/release=""
           gradle_build/use_gradle_build=false
-          gradle_build/export_format=0
           architectures/armeabi-v7a=false
           architectures/arm64-v8a=true
           architectures/x86=false
           architectures/x86_64=false
           package/unique_name="com.antopolasss.igraiadelya"
           package/name="Играй Аделя"
-          package/s विक
           version/code=1
           version/name="1.0.0"
           keystore/debug=""
@@ -70,10 +65,6 @@ jobs:
           keystore/release_user="$KEY_ALIAS"
           keystore/release_password="$KEY_PASSWORD"
           EOF
-          sed -i '/package\/s विक/d' export_presets.cfg
-          sed -i "s|keystore/release_password=.*|keystore/release_password=\"$KEY_PASSWORD\"|" export_presets.cfg
-          sed -i "s|keystore/release_user=.*|keystore/release_user=\"$KEY_ALIAS\"|" export_presets.cfg
-          mkdir -p build
 
       - name: Import project
         run: godot --headless --editor --path . --quit
