@@ -92,8 +92,6 @@ jobs:
         run: "$GODOT_BIN" --headless --editor --path . --quit
 
       - name: Export signed APK
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: "$GODOT_BIN" --headless --path . --export-release "Android" build/igrai-adelia.apk
 
       - name: Verify APK
