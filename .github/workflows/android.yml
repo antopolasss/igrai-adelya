@@ -1,0 +1,90 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare signing key
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE_BASE64" | base64 -d > ~/.android/igrai-adelia-release.jks
+          test -s ~/.android/igrai-adelia-release.jks
+
+      - name: Create Android export preset
+        shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cat > export_presets.cfg <<EOF
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/igrai-adelia.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          gradle_build/export_format=0
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          package/unique_name="com.antopolasss.igraiadelya"
+          package/name="Играй Аделя"
+          package/s विक
+          version/code=1
+          version/name="1.0.0"
+          keystore/debug=""
+          keystore/debug_user=""
+          keystore/debug_password=""
+          keystore/release="/root/.android/igrai-adelia-release.jks"
+          keystore/release_user="$KEY_ALIAS"
+          keystore/release_password="$KEY_PASSWORD"
+          EOF
+          sed -i '/package\/s विक/d' export_presets.cfg
+          sed -i "s|keystore/release_password=.*|keystore/release_password=\"$KEY_PASSWORD\"|" export_presets.cfg
+          sed -i "s|keystore/release_user=.*|keystore/release_user=\"$KEY_ALIAS\"|" export_presets.cfg
+          mkdir -p build
+
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+
+      - name: Export signed APK
+        run: godot --headless --path . --export-release "Android" build/igrai-adelia.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: igrai-adelia-android
+          path: build/igrai-adelia.apk
+          if-no-files-found: error
+          retention-days: 30
