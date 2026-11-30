@@ -96,14 +96,17 @@ jobs:
               'keystore/release_password=' + json.dumps(os.environ['KEY_PASSWORD']),
           ]
           with open('export_presets.cfg', 'w', encoding='utf-8') as f:
-              f.write('\n'.join(values) + '\n')
+              f.write('\\n'.join(values) + '\\n')
           PY
 
       - name: Import project
         run: $GODOT_BIN --headless --editor --path . --quit
 
+      - name: Run game smoke test
+        run: $GODOT_BIN --headless --path . --quit-after 3
+
       - name: Export signed APK
-        run: $GODOT_BIN --headless --path . --export-release "Android" build/igrai-adelia.apk
+        run: $GODOT_BIN --headless --verbose --path . --export-release "Android" build/igrai-adelia.apk
 
       - name: Verify APK
         run: test -s build/igrai-adelia.apk
