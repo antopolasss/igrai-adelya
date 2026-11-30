@@ -60,35 +60,44 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           mkdir -p build
-          printf '%s\n' '[preset.0]' > export_presets.cfg
-          printf '%s\n' 'name="Android"' >> export_presets.cfg
-          printf '%s\n' 'platform="Android"' >> export_presets.cfg
-          printf '%s\n' 'runnable=true' >> export_presets.cfg
-          printf '%s\n' 'dedicated_server=false' >> export_presets.cfg
-          printf '%s\n' 'custom_features=""' >> export_presets.cfg
-          printf '%s\n' 'export_filter="all_resources"' >> export_presets.cfg
-          printf '%s\n' 'include_filter=""' >> export_presets.cfg
-          printf '%s\n' 'exclude_filter=""' >> export_presets.cfg
-          printf '%s\n' 'export_path="build/igrai-adelia.apk"' >> export_presets.cfg
-          printf '%s\n' '' >> export_presets.cfg
-          printf '%s\n' '[preset.0.options]' >> export_presets.cfg
-          printf '%s\n' 'custom_template/debug=""' >> export_presets.cfg
-          printf '%s\n' 'custom_template/release=""' >> export_presets.cfg
-          printf '%s\n' 'gradle_build/use_gradle_build=false' >> export_presets.cfg
-          printf '%s\n' 'architectures/armeabi-v7a=false' >> export_presets.cfg
-          printf '%s\n' 'architectures/arm64-v8a=true' >> export_presets.cfg
-          printf '%s\n' 'architectures/x86=false' >> export_presets.cfg
-          printf '%s\n' 'architectures/x86_64=false' >> export_presets.cfg
-          printf '%s\n' 'package/unique_name="com.antopolasss.igraiadelya"' >> export_presets.cfg
-          printf '%s\n' 'package/name="Играй Аделя"' >> export_presets.cfg
-          printf '%s\n' 'version/code=1' >> export_presets.cfg
-          printf '%s\n' 'version/name="1.0.0"' >> export_presets.cfg
-          printf '%s\n' 'keystore/debug=""' >> export_presets.cfg
-          printf '%s\n' 'keystore/debug_user=""' >> export_presets.cfg
-          printf '%s\n' 'keystore/debug_password=""' >> export_presets.cfg
-          printf '%s\n' "keystore/release=$HOME/.android/igrai-adelia-release.jks" >> export_presets.cfg
-          printf '%s\n' "keystore/release_user=$KEY_ALIAS" >> export_presets.cfg
-          printf '%s\n' "keystore/release_password=$KEY_PASSWORD" >> export_presets.cfg
+          python3 - <<'PY'
+          import json
+          import os
+
+          values = [
+              '[preset.0]',
+              'name="Android"',
+              'platform="Android"',
+              'runnable=true',
+              'dedicated_server=false',
+              'custom_features=""',
+              'export_filter="all_resources"',
+              'include_filter=""',
+              'exclude_filter=""',
+              'export_path="build/igrai-adelia.apk"',
+              '',
+              '[preset.0.options]',
+              'custom_template/debug=""',
+              'custom_template/release=""',
+              'gradle_build/use_gradle_build=false',
+              'architectures/armeabi-v7a=false',
+              'architectures/arm64-v8a=true',
+              'architectures/x86=false',
+              'architectures/x86_64=false',
+              'package/unique_name="com.antopolasss.igraiadelya"',
+              'package/name="Играй Аделя"',
+              'version/code=1',
+              'version/name="1.0.0"',
+              'keystore/debug=""',
+              'keystore/debug_user=""',
+              'keystore/debug_password=""',
+              'keystore/release=' + json.dumps(os.path.expanduser('~/.android/igrai-adelia-release.jks')),
+              'keystore/release_user=' + json.dumps(os.environ['KEY_ALIAS']),
+              'keystore/release_password=' + json.dumps(os.environ['KEY_PASSWORD']),
+          ]
+          with open('export_presets.cfg', 'w', encoding='utf-8') as f:
+              f.write('\\n'.join(values) + '\\n')
+          PY
 
       - name: Import project
         run: $GODOT_BIN --headless --editor --path . --quit
