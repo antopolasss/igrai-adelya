@@ -144,7 +144,7 @@ func _show_level_select() -> void:
 	var root := _make_root()
 	_add_heading(root, "Выбор уровня", "ГЛАВА 1  •  ПОСЛЕДНИЙ ТЁПЛЫЙ ДОМ")
 	for i in range(LEVELS.size()):
-		var caption := str(i + 1).pad_zeros(2) + "   " + LEVELS[i]
+		var caption: String = str(i + 1).pad_zeros(2) + "   " + LEVELS[i]
 		if i == 0:
 			caption += "     " + _stars_string(best_stars)
 			_add_menu_button(root, caption, _start_level_one, true)
