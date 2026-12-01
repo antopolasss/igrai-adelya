@@ -113,7 +113,7 @@ jobs:
         run: $GODOT_BIN --headless --editor --path . --quit
 
       - name: Run game smoke test
-        run: $GODOT_BIN --headless --path . --quit-after 3
+        run: $GODOT_BIN --headless --path . --script res://tests/startup_test.gd
 
       - name: Export signed APK
         run: $GODOT_BIN --headless --verbose --path . --export-release "Android" build/igrai-adelia.apk
