@@ -27,6 +27,11 @@ const FLOOR := Color("#493d35")
 const SNOW := Color("#dce8e7")
 const GOLD := Color("#e8b96e")
 
+func play_repair_hit() -> void:
+	repair_action = 1.0
+	impact_flash = 0.16
+	queue_redraw()
+
 func _ready() -> void:
 	last_window_state = window_fixed
 	last_stove_state = stove_lit

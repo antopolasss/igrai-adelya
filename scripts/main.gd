@@ -10,6 +10,8 @@ const SAVE_PATH := "user://igrai_adelya_save.cfg"
 const LEVELS := ["Холодная ночь", "Последняя охапка дров", "Тихий стук в дверь", "Дорога сквозь метель", "Утро после бури"]
 
 var window_fixed := false
+var repair_started := false
+var nails_driven := 0
 var stove_lit := false
 var tea_ready := false
 var finished := false
@@ -290,7 +292,11 @@ func _refresh() -> void:
 		_add_choice("ПРОЙТИ ЕЩЁ РАЗ", _restart)
 		return
 	if not window_fixed:
-		_add_choice("Заколотить разбитое окно", _fix_window)
+		if not repair_started:
+			_add_choice("Начать ремонт разбитого окна", _begin_repair)
+		else:
+			_add_choice("Забить гвоздь  " + str(nails_driven + 1) + " / 3", _hammer_nail)
+			_add_choice("Отложить молоток", _cancel_repair)
 	if not stove_lit:
 		_add_choice("Растопить печь", _light_stove)
 	if not tea_ready:
@@ -314,6 +320,8 @@ func _story_text() -> String:
 	return "Мама обнимает дочку. В комнате холодно: окно разбито, печь погасла. На столе пустой чайник. За окном усиливается метель."
 
 func _status_text() -> String:
+	if repair_started:
+		return "РЕМОНТ ОКНА  •  " + str(nails_driven) + " / 3 ГВОЗДЯ. Закрепи доску тремя точными ударами."
 	if not window_fixed and not stove_lit and not tea_ready:
 		return "Сначала останови ледяной ветер. Каждое действие влияет на тепло в доме."
 	if stove_lit and not window_fixed:
@@ -343,8 +351,33 @@ func _add_choice(caption: String, callback: Callable) -> void:
 	button.pressed.connect(callback)
 	choices_box.add_child(button)
 
+func _begin_repair() -> void:
+	if window_fixed or finished: return
+	repair_started = true
+	nails_driven = 0
+	status_label.text = "Доску нужно закрепить в трёх местах. Каждый удар приближает конец метели."
+	_refresh()
+
+func _hammer_nail() -> void:
+	if not repair_started or window_fixed or finished: return
+	nails_driven += 1
+	if illustration and illustration.has_method("play_repair_hit"):
+		illustration.play_repair_hit()
+	if nails_driven >= 3:
+		_fix_window()
+	else:
+		status_label.text = "Гвоздь " + str(nails_driven) + " из 3 забит. Ещё немного, доска держится крепче."
+	_refresh()
+
+func _cancel_repair() -> void:
+	repair_started = false
+	nails_driven = 0
+	status_label.text = "Ремонт можно продолжить, когда будешь готова."
+	_refresh()
+
 func _fix_window() -> void:
 	if window_fixed or finished: return
+	repair_started = false
 	window_fixed = true
 	turns += 1
 	action_order.append("window")
@@ -408,6 +441,8 @@ func _stars_string(count: int) -> String:
 
 func _restart() -> void:
 	window_fixed = false
+	repair_started = false
+	nails_driven = 0
 	stove_lit = false
 	tea_ready = false
 	finished = false
