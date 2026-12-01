@@ -32,8 +32,35 @@ var illustration: Control
 var screen_root: Control
 
 func _ready() -> void:
+	# Paint a visible boot screen immediately. The actual menu is built on
+	# the next idle frame so Android has time to finish creating the root view.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var boot_bg := ColorRect.new()
+	boot_bg.name = "BootBackground"
+	boot_bg.color = BG
+	boot_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boot_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(boot_bg)
+	var boot_label := Label.new()
+	boot_label.name = "BootLabel"
+	boot_label.text = "ИГРАЙ АДЕЛЯ"
+	boot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	boot_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boot_label.add_theme_font_size_override("font_size", 28)
+	boot_label.add_theme_color_override("font_color", CREAM)
+	add_child(boot_label)
+	call_deferred("_finish_boot")
+
+func _finish_boot() -> void:
 	_load_progress()
 	_show_home()
+	var boot_bg := get_node_or_null("BootBackground")
+	var boot_label := get_node_or_null("BootLabel")
+	if boot_bg:
+		boot_bg.queue_free()
+	if boot_label:
+		boot_label.queue_free()
 
 func _make_root() -> VBoxContainer:
 	_clear_screen()
@@ -163,9 +190,7 @@ func _add_menu_button(root: VBoxContainer, caption: String, callback: Callable, 
 func _animate_screen_in() -> void:
 	if screen_root == null:
 		return
-	screen_root.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(screen_root, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	screen_root.modulate.a = 1.0
 
 func _start_level_one() -> void:
 	_build_ui()
