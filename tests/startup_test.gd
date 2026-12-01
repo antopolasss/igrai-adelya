@@ -15,13 +15,17 @@ func _run() -> void:
 		quit(1)
 		return
 	root.add_child(game)
-	await process_frame
-	await process_frame
-	if not game.has_node("screen_root"):
-		push_error("STARTUP_TEST_FAILED: Startup did not create screen_root")
+	# _ready() schedules _finish_boot() with call_deferred().
+	# Wait for deferred calls and subsequent idle frames before checking UI.
+	for frame in range(10):
+		await process_frame
+		if game.get("screen_root") != null:
+			break
+	if game.get("screen_root") == null:
+		push_error("STARTUP_TEST_FAILED: _finish_boot did not create the home screen after 10 frames")
 		quit(1)
 		return
-	var screen := game.get_node("screen_root")
+	var screen: Control = game.get("screen_root")
 	var buttons := screen.find_children("*", "Button", true, false)
 	var has_continue := false
 	for node in buttons:
