@@ -16,6 +16,10 @@ var last_window_state := false
 var last_stove_state := false
 var last_tea_state := false
 var impact_flash := 0.0
+var repair_action := 0.0
+var stove_action := 0.0
+var tea_action := 0.0
+var blink_phase := 0.0
 
 const NIGHT := Color("#17272c")
 const WALL := Color("#304348")
@@ -36,16 +40,23 @@ func _process(delta: float) -> void:
 	if window_fixed != last_window_state:
 		last_window_state = window_fixed
 		impact_flash = 0.35
+		repair_action = 1.0
 	if stove_lit != last_stove_state:
 		last_stove_state = stove_lit
+		stove_action = 1.0
 	if tea_ready != last_tea_state:
 		last_tea_state = tea_ready
+		tea_action = 1.0
 
 	window_progress = move_toward(window_progress, 1.0 if window_fixed else 0.0, delta * 1.35)
 	fire_progress = move_toward(fire_progress, 1.0 if stove_lit else 0.0, delta * 0.72)
 	tea_progress = move_toward(tea_progress, 1.0 if tea_ready else 0.0, delta * 1.1)
 	warmth_light = move_toward(warmth_light, fire_progress, delta * 0.32)
 	impact_flash = maxf(0.0, impact_flash - delta)
+	repair_action = maxf(0.0, repair_action - delta * 0.72)
+	stove_action = maxf(0.0, stove_action - delta * 0.55)
+	tea_action = maxf(0.0, tea_action - delta * 0.65)
+	blink_phase = fposmod(blink_phase + delta, 4.7)
 	queue_redraw()
 
 func _draw() -> void:
@@ -58,6 +69,8 @@ func _draw() -> void:
 	var fire_flicker := 0.82 + 0.18 * sin(clock * 13.0) + 0.08 * sin(clock * 21.0)
 	var breath := sin(clock * 1.7) * 0.006
 	var shiver := sin(clock * 12.0) * (1.0 - warmth_light) * 0.009
+	var child_breath := sin(clock * 1.35 + 0.8) * 0.004
+	var eye_closed := blink_phase > 4.48 and blink_phase < 4.58
 
 	# Общая сцена комнаты.
 	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
@@ -88,6 +101,14 @@ func _draw() -> void:
 		draw_line(Vector2(w * (0.10 + 0.10 * (1.0 - p)), h * 0.18), Vector2(w * 0.41, h * 0.48), board_color, 7.0 * p)
 		draw_line(Vector2(w * 0.10, h * 0.48), Vector2(w * (0.40 - 0.10 * (1.0 - p)), h * 0.18), board_color, 7.0 * p)
 		draw_line(Vector2(w * 0.12, h * 0.29), Vector2(w * (0.12 + 0.28 * p), h * 0.29), board_color, 5.0 * p)
+		# Рука и молоток: несколько ударов по доске во время ремонта.
+		if repair_action > 0.0:
+			var swing := sin((1.0 - repair_action) * 34.0) * repair_action
+			var hand := Vector2(w * 0.43, h * 0.48)
+			var hammer_head := hand + Vector2(-w * 0.055, -h * (0.10 + absf(swing) * 0.07))
+			draw_line(hand, hammer_head, Color("#d6a17e"), 5.0)
+			draw_line(hammer_head, hammer_head + Vector2(-w * 0.018, -h * 0.035), Color("#76543b"), 4.0)
+			draw_line(hammer_head + Vector2(-w * 0.025, -h * 0.04), hammer_head + Vector2(w * 0.018, -h * 0.04), Color("#aeb9b4"), 5.0)
 
 	# Холодный полумрак комнаты сменяется тёплым светом от печи.
 	draw_rect(Rect2(Vector2(0, h * 0.61), Vector2(w, h * 0.39)), WALL.lerp(Color("#554a3d"), warmth_light * 0.32))
@@ -110,6 +131,17 @@ func _draw() -> void:
 			Vector2(w * 0.835, h * 0.71)
 		]), Color(1.0, 0.57 + 0.12 * sin(clock * 17.0), 0.20, flame_alpha))
 		draw_circle(Vector2(w * 0.805, h * 0.675), w * 0.018 * fire_progress, Color(1.0, 0.88, 0.56, flame_alpha))
+		# Искры поднимаются из топки и гаснут в воздухе.
+		for spark in range(5):
+			var spark_t := fposmod(clock * (0.45 + float(spark) * 0.07) + float(spark) * 0.19, 0.65)
+			var spark_x := w * (0.78 + float(spark % 3) * 0.018 + sin(clock * 4.0 + float(spark)) * 0.008)
+			var spark_y := h * (0.69 - spark_t * 0.18)
+			var spark_alpha := fire_progress * (1.0 - spark_t / 0.65)
+			draw_circle(Vector2(spark_x, spark_y), 1.5 + fire_progress, Color(1.0, 0.72, 0.35, spark_alpha))
+		# Дрова постепенно укладываются в топку при растапливании.
+		var log_alpha := clampf(stove_action * 2.2, 0.0, 1.0)
+		if log_alpha > 0.0:
+			draw_line(Vector2(w * 0.76, h * 0.715), Vector2(w * 0.84, h * 0.685), Color(0.48, 0.30, 0.18, log_alpha), 5.0)
 	else:
 		draw_circle(Vector2(w * 0.805, h * 0.66), w * 0.027, Color("#354247"))
 	draw_rect(Rect2(Vector2(w * 0.78, h * 0.28), Vector2(w * 0.055, h * 0.10)), Color("#202b2e"))
@@ -138,7 +170,14 @@ func _draw() -> void:
 		Vector2(w*.54 + child_x,h*.81), Vector2(w*.70 + child_x,h*.81),
 		Vector2(w*.67 + child_x,h*.68), Vector2(w*.57 + child_x,h*.66)
 	]), Color("#657f82"))
-	draw_circle(Vector2(w * 0.625 + child_x, h * 0.62), w * 0.045, Color("#e5b48d"))
+	draw_circle(Vector2(w * 0.625 + child_x, h * 0.62 + child_breath * h), w * 0.045, Color("#e5b48d"))
+	# Лицо: редкое моргание, чтобы персонаж не выглядел манекеном.
+	if not eye_closed:
+		draw_circle(Vector2(w * 0.612 + child_x, h * 0.622 + child_breath * h), 1.5, Color("#49352f"))
+		draw_circle(Vector2(w * 0.638 + child_x, h * 0.622 + child_breath * h), 1.5, Color("#49352f"))
+	else:
+		draw_line(Vector2(w * 0.605 + child_x, h * 0.622), Vector2(w * 0.618 + child_x, h * 0.622), Color("#49352f"), 1.5)
+		draw_line(Vector2(w * 0.631 + child_x, h * 0.622), Vector2(w * 0.644 + child_x, h * 0.622), Color("#49352f"), 1.5)
 	draw_circle(Vector2(w * 0.625 + child_x, h * 0.595), w * 0.047, Color("#765044"))
 	draw_rect(Rect2(Vector2(w*.585 + child_x,h*.65),Vector2(w*.085,h*.12)), Color("#b8c4b5"))
 
@@ -147,6 +186,14 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(w * 0.12, h * 0.77), Vector2(w * 0.025, h * 0.15)), Color("#594332"))
 	draw_rect(Rect2(Vector2(w * 0.285, h * 0.77), Vector2(w * 0.025, h * 0.15)), Color("#594332"))
 	draw_circle(Vector2(w * 0.215, h * 0.70), w * 0.035, Color("#b9c5bf"))
+	# Рука мамы тянется к чайнику, затем возвращается к дочке.
+	if tea_action > 0.0:
+		var reach := sin((1.0 - tea_action) * PI) * tea_action
+		draw_line(Vector2(w * 0.50, h * 0.62 + mother_y), Vector2(w * (0.31 - 0.08 * reach), h * (0.69 - 0.045 * reach)), Color("#d6a17e"), 6.0)
+		# Небольшой наклон чайника во время наливания.
+		if tea_action > 0.22:
+			draw_line(Vector2(w * 0.215, h * 0.69), Vector2(w * 0.255, h * 0.66), Color("#b9c5bf"), 3.0)
+			draw_line(Vector2(w * 0.255, h * 0.66), Vector2(w * 0.27, h * 0.70), Color("#d6c7a8"), 2.0)
 	draw_rect(Rect2(Vector2(w*.19,h*.68),Vector2(w*.05,h*.035)), Color("#b9c5bf"))
 	if tea_progress > 0.01:
 		draw_circle(Vector2(w * 0.215, h * 0.70), w * 0.022, Color("#9a6038"))
