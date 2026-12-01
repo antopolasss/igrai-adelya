@@ -21,7 +21,7 @@ html,body{margin:0;width:100%;min-height:100dvh;background:radial-gradient(circl
 </head>
 <body><main class="app" id="appRoot">
 <header class="top-bar"><div><div class="chapter" id="chapterLabel"></div><h1 class="title" id="levelTitle"></h1></div><div class="level-pill" id="levelBadge"></div></header>
-<div class="stage-box" id="stageBox"><div class="stage-fallback" id="stageFallback"><span class="fallback-title">Холодная ночь</span><span class="fallback-file" id="fallbackFile">Ожидается: 1796133513516.jpg</span></div><img class="stage-image active" id="sceneImageA" alt="Сцена текущего игрового состояния"><img class="stage-image" id="sceneImageB" alt="" aria-hidden="true"><div class="warmth-overlay" id="warmthOverlay"></div><div class="snow"></div></div>
+<div class="stage-box" id="stageBox"><div class="stage-fallback" id="stageFallback"><span class="fallback-title">Холодная ночь</span><span class="fallback-file" id="fallbackFile">Ожидается: public/images/levels/level1/scene-1.jpg</span></div><img class="stage-image active" id="sceneImageA" alt="Сцена текущего игрового состояния"><img class="stage-image" id="sceneImageB" alt="" aria-hidden="true"><div class="warmth-overlay" id="warmthOverlay"></div><div class="snow"></div></div>
 <section class="hud"><div class="hud-row"><div class="heat-label"><span>ТЕПЛО В ДОМЕ</span><span id="heatValue">42%</span></div><div id="actionsLabel">ДЕЙСТВИЙ: 0 / 3</div></div><div class="bar-track"><div class="bar-fill" id="heatBar"></div></div></section>
 <section class="story-card"><p class="story-text" id="storyText"></p><p class="story-sub" id="storyHint"></p><div class="feedback-toast" id="feedbackToast"></div></section>
 <div class="choices" id="choicesContainer"></div>
@@ -48,11 +48,11 @@ const LEVELS=[
 ];
 const state={levelIndex:0,heat:42,actionsUsed:0,windowFixed:false,stoveLit:false,teaReady:false,finished:false,won:false};
 const $=id=>document.getElementById(id);
-const SCENE_FILES={start:"1796133513516.jpg",warm:"1796133511436.jpg",tea:"1796133489065.jpg",win:"1796133486588.jpg",fail:"1796133481474.jpg"};
+const SCENE_FILES={start:"public/images/levels/level1/scene-1.jpg",window:"public/images/levels/level1/scene-2.jpg",stove:"public/images/levels/level1/scene-3.jpg",warm:"public/images/levels/level1/scene-4.jpg",tea:"public/images/levels/level1/scene-5.jpg",win:"public/images/levels/level1/scene-6.jpg",fail:"public/images/levels/level1/scene-7.jpg"};
 let activeSceneLayer="A",sceneRequest=0;
 function updateScene(){
- const filename=state.finished?(state.won?SCENE_FILES.win:SCENE_FILES.fail):(state.teaReady?SCENE_FILES.tea:(state.windowFixed||state.stoveLit)?SCENE_FILES.warm:SCENE_FILES.start);
- const label=state.finished?(state.won?"Дом снова наполнен теплом":"Мороз оказался сильнее"):state.teaReady?"Наливают горячий чай":(state.windowFixed||state.stoveLit)?"Окно закрыто, печь горит":"Холодная ночь";
+ const filename=state.finished?(state.won?SCENE_FILES.win:SCENE_FILES.fail):(state.teaReady?SCENE_FILES.tea:(state.windowFixed&&state.stoveLit)?SCENE_FILES.warm:state.windowFixed?SCENE_FILES.window:state.stoveLit?SCENE_FILES.stove:SCENE_FILES.start);
+ const label=state.finished?(state.won?"Дом снова наполнен теплом":"Мороз оказался сильнее"):state.teaReady?"Наливают горячий чай":(state.windowFixed&&state.stoveLit)?"Окно закрыто, печь горит":state.windowFixed?"Окно защищено от ветра":state.stoveLit?"В печи разгорается огонь":"Холодная ночь";
  const fallback=$("stageFallback");
  fallback.querySelector(".fallback-title").textContent=label;
  $("fallbackFile").textContent="Ожидается: "+filename;
