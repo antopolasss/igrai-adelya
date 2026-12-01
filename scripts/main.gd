@@ -18,6 +18,7 @@ var is_won := false
 var best_stars := 0
 var completed_count := 0
 
+var screen_root: Control
 var scene_image: TextureRect
 var heat_bar: ProgressBar
 var heat_value: Label
@@ -55,10 +56,13 @@ func _new_root() -> VBoxContainer:
 	background.color = BG
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
+	screen_root = Control.new()
+	screen_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(screen_root)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
+	screen_root.add_child(scroll)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	margin.add_theme_constant_override("margin_left", 18)
@@ -92,7 +96,7 @@ func _show_home() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 80
 	root.add_child(gap)
-	_add_button(root, "ПРОДОЛЖИТЬ", _start_level, true)
+	_add_button(root, "ПРОДОЛЖИТЬ ИСТОРИЮ", _start_level, true)
 	_add_button(root, "ВЫБРАТЬ УРОВЕНЬ", _start_level)
 	var progress := Label.new()
 	progress.text = "ПРОЙДЕНО: %d    ЛУЧШИЙ РЕЗУЛЬТАТ: %s" % [completed_count, _stars(best_stars)]
@@ -283,6 +287,7 @@ func _choose(option_index: int) -> void:
 			_show_outcome(false, "Тепла оказалось недостаточно. Попробуй другой порядок решений.", str(level_data.get("fail_image", "res://public/images/levels/level1/state_fail.jpg")))
 	else:
 		_refresh_step()
+		feedback_label.text = str(step.get("success_reaction", "Верное решение."))
 
 func _show_outcome(won: bool, message: String, image_path: String) -> void:
 	_show_state_image(image_path)

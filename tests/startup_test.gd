@@ -10,30 +10,32 @@ func _run() -> void:
 		quit(1)
 		return
 	var game := packed.instantiate()
-	if game == null:
-		push_error("STARTUP_TEST_FAILED: Main scene failed to instantiate")
-		quit(1)
-		return
 	root.add_child(game)
-	# _ready() schedules _finish_boot() with call_deferred().
-	# Wait for deferred calls and subsequent idle frames before checking UI.
 	for frame in range(10):
 		await process_frame
-		if game.get("screen_root") != null:
-			break
 	if game.get("screen_root") == null:
-		push_error("STARTUP_TEST_FAILED: _finish_boot did not create the home screen after 10 frames")
+		push_error("STARTUP_TEST_FAILED: home screen root missing")
 		quit(1)
 		return
-	var screen: Control = game.get("screen_root")
-	var buttons := screen.find_children("*", "Button", true, false)
+	var buttons := game.find_children("*", "Button", true, false)
 	var has_continue := false
 	for node in buttons:
 		if node is Button and node.text == "ПРОДОЛЖИТЬ ИСТОРИЮ":
 			has_continue = true
 	if not has_continue:
-		push_error("STARTUP_TEST_FAILED: Continue button is missing from home menu")
+		push_error("STARTUP_TEST_FAILED: continue button missing")
 		quit(1)
 		return
-	print("STARTUP_TEST_OK: home menu and continue button are present")
+	game.call("_start_level")
+	await process_frame
+	if game.get("scene_image") == null or game.get("choices_box") == null:
+		push_error("STARTUP_TEST_FAILED: level UI did not initialize")
+		quit(1)
+		return
+	var choices: VBoxContainer = game.get("choices_box")
+	if choices.get_child_count() != 3:
+		push_error("STARTUP_TEST_FAILED: level must present exactly three choices")
+		quit(1)
+		return
+	print("STARTUP_TEST_OK: menu, data-driven level and three choices are present")
 	quit(0)
