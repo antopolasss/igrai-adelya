@@ -138,7 +138,7 @@ func _show_game() -> void:
 	heat_title.add_theme_font_size_override("font_size", 13)
 	heat_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heat_row.add_child(heat_title)
-	heat_value := Label.new()
+	heat_value = Label.new()
 	heat_value.add_theme_color_override("font_color", GOLD)
 	heat_value.add_theme_font_size_override("font_size", 16)
 	heat_row.add_child(heat_value)
