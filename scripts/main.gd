@@ -137,7 +137,7 @@ func _show_game() -> void:
 	heat_title.add_theme_color_override("font_color", CREAM)
 	heat_title.add_theme_font_size_override("font_size", 13)
 	heat_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heat_row_add(heat_row, heat_title)
+	heat_row.add_child(heat_title)
 	heat_value := Label.new()
 	heat_value.add_theme_color_override("font_color", GOLD)
 	heat_value.add_theme_font_size_override("font_size", 16)
@@ -216,9 +216,6 @@ func _show_game() -> void:
 	root.add_child(choices_box)
 	_refresh_step()
 
-func _heat_row_add(row: HBoxContainer, child: Control) -> void:
-	row.add_child(child)
-
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
@@ -249,7 +246,7 @@ func _refresh_step() -> void:
 	var options: Array = step.get("options", [])
 	for i in range(options.size()):
 		var option_text := str(options[i])
-		_add_button(choices_box, option_text, func(): _choose(i), i == int(step.get("correct_option", -1)))
+		_add_button(choices_box, option_text, _choose.bind(i), i == int(step.get("correct_option", -1)))
 
 func _show_state_image(path: String) -> void:
 	if path.is_empty():
