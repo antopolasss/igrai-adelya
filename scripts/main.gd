@@ -190,9 +190,15 @@ func _show_game() -> void:
 	snow.scale_amount_min = 1.2
 	snow.scale_amount_max = 2.6
 	snow.color = Color(0.92, 0.97, 1.0, 0.78)
-	var snow_mesh := QuadMesh.new()
-	snow_mesh.size = Vector2(3, 3)
-	snow.draw_pass_1 = snow_mesh
+	# CPUParticles2D renders its particles from a texture, not a Mesh.
+	# A tiny soft alpha sprite keeps the snow overlay lightweight.
+	var snow_image := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	for y in range(8):
+		for x in range(8):
+			var distance := Vector2(x - 3.5, y - 3.5).length()
+			var alpha := clampf(1.0 - distance / 4.0, 0.0, 1.0)
+			snow_image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	snow.texture = ImageTexture.create_from_image(snow_image)
 	image_stack.add_child(snow)
 
 	situation_label = Label.new()
